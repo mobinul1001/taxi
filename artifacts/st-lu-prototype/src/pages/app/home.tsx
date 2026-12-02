@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Bell, Car, ChevronRight, Compass, Package, Plane, Repeat, Search, Sun } from "lucide-react";
+import { Bell, Car, ChevronRight, Compass, Mountain, Package, Plane, Repeat, Search, Sun } from "lucide-react";
+import { HikingSheet } from "@/components/bokun";
 import { Avatar, Btn, Card, StatusPill, inputCls } from "@/components/kit";
 import { Screen } from "@/components/mobile";
 import { Media, type SceneKind } from "@/components/art";
@@ -46,6 +47,7 @@ export function PassengerHome() {
   const s = useAppState();
   const nav = useNavigate();
   const [quote, setQuote] = useState<QuoteService | null>(null);
+  const [hiking, setHiking] = useState(false);
   const next = useMemo(() => upcoming(myBookings(s))[0], [s]);
   const unread = s.alerts.some((a) => a.audience === "passenger" && a.email === s.identity.email && !a.read);
   const first = s.identity.name.split(" ")[0];
@@ -93,6 +95,13 @@ export function PassengerHome() {
               </div>
             </button>
           ))}
+          <button data-testid="card-service-hiking-tour" onClick={() => setHiking(true)}
+            className="tap group relative col-span-2 min-h-[96px] overflow-hidden rounded-lg text-left shadow-card ring-1 ring-black/5 [@media(min-width:1400px)]:col-span-3 [@media(min-width:1400px)]:h-[120px]">
+            <div className="absolute inset-0 transition-transform duration-500 group-hover:scale-105"><Media kind="forest" /></div>
+            <div className="absolute inset-0 bg-gradient-to-r from-green-night/90 via-green-night/45 to-transparent" />
+            <span className="absolute left-3 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-green-dark shadow-e1"><Mountain size={18} /></span>
+            <div className="absolute inset-y-0 left-16 right-3 flex flex-col justify-center text-white"><p className="text-[16px] font-semibold leading-tight">Hiking Tour</p><p className="text-[13px] leading-snug text-white/85">Gros Piton and rainforest trails. Book online.</p></div>
+          </button>
         </div>
         {/* one honest line for the whole grid; the per-photo chip is gone, so this is the disclosure */}
         <p className="shrink-0 pt-1.5 text-center text-[12px] text-mute [@media(max-height:620px)]:hidden">Photos are AI-generated samples.</p>
@@ -112,6 +121,7 @@ export function PassengerHome() {
         )}
       </div>
       <QuoteSheet key={quote ?? "none"} service={quote} onClose={() => setQuote(null)} />
+      <HikingSheet open={hiking} onClose={() => setHiking(false)} />
     </Screen>
   );
 }

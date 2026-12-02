@@ -662,3 +662,8 @@ Measured first at 375px across 21 pages (text outside decorative mockups; links 
 - Start page (`hub.tsx`): third big card spans the row on tablet (no empty gap); big cards get soft gradient, top accent bar and glow; small cards become icon-left rows; Sample data becomes a dark green panel with large amber numbers.
 - Landing (`landing.tsx`): trust bar floats over the hero edge; rounder, deeper cards for destinations, fleet and prices; How it works as numbered step cards with a dashed connector; Why book with us on a dark green band with glass cards.
 - Design only: no copy, route, data or behaviour change. Checked locally: tsc, St Lu e2e 37/37, no horizontal overflow or page errors at 390/820/1440, light and dark.
+
+## v54: Hiking Tour card in the passenger app (Bokun booking form)
+- New `src/components/bokun.tsx`: bottom sheet that loads Bokun's own booking widget (channel and experience id from the live site's script). Shows a plain message if the script is blocked.
+- `src/pages/app/home.tsx`: wide "Hiking Tour" card under the Explore grid opens the sheet. No other screen, price or data changed.
+- Checked locally with a stand-in loader only (Bokun's server is not reachable from the sandbox), so the real form is untested.
