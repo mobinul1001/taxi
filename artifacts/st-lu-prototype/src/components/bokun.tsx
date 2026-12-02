@@ -57,6 +57,12 @@ export function HikingSheet({ open, onClose }: { open: boolean; onClose: () => v
     return () => { window.clearTimeout(t); mo.disconnect(); window.open = realOpen; document.removeEventListener("click", onClick, true); };
   }, [open]);
 
+  // draw whichever Bokun widget is on screen (the calendar, or the checkout after it)
+  useEffect(() => {
+    if (!open) return undefined;
+    const t = window.setTimeout(() => { loadBokun().catch(() => undefined); }, 50);
+    return () => window.clearTimeout(t);
+  }, [open, checkout]);
   if (!open) return null;
   const chips: [typeof Users, string][] = [[Users, "Private guided"], [Mountain, "Gros Piton"], [Trees, "Rainforest trails"]];
   return (
@@ -68,7 +74,9 @@ export function HikingSheet({ open, onClose }: { open: boolean; onClose: () => v
           {checkout && <a href={checkout} target="_blank" rel="noreferrer" data-bokun-external className="tap inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold text-green"><ExternalLink size={14} />Open in browser</a>}
         </div>
         {checkout ? (
-          <iframe title="Checkout" src={checkout} allow="payment *" className="min-h-0 w-full flex-1 border-0 bg-paper" />
+          // Drawn through Bokun's own loader like the calendar, not as a bare frame: the loader is what
+          // tells the checkout which page it sits on and keeps its height in step with its steps.
+          <div className="min-h-0 flex-1 overflow-y-auto bg-paper"><div key={checkout} className="bokunWidget" data-src={checkout} /></div>
         ) : (
           <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto">
             <div className="relative h-[132px] shrink-0 overflow-hidden">

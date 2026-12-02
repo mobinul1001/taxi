@@ -672,3 +672,6 @@ Measured first at 375px across 21 pages (text outside decorative mockups; links 
 - `bokun.tsx`: full-height panel with a back bar, a forest photo header with three chips, and the Bokun form in a white card with a loading skeleton.
 - While the panel is open, a Bokun address that would open in a new browser tab opens in an in-app frame instead (with an "Open in browser" fallback). Only tested with stand-in pages; whether Bokun's real checkout allows framing and uses window.open or a link is untested.
 - The colours inside the Bokun form are drawn by Bokun and are set in the Bokun account's Theme settings.
+
+## v56: Bokun checkout drawn as a Bokun widget
+- The checkout address Bokun would open in a new tab is now drawn through Bokun's own loader (a `.bokunWidget` div) inside the panel, instead of a bare frame. Back and Close still work. Tested with stand-in pages only; the real checkout is untested here.
