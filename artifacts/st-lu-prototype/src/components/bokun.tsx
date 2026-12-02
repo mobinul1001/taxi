@@ -28,8 +28,7 @@ function loadBokun(): Promise<void> {
   });
 }
 
-const drawn = (el: HTMLElement | null) => !!el?.querySelector(".bokunWidget")?.firstElementChild;
-const isBokun = (u: unknown) => { try { return /(^|\.)bokun\.io$/.test(new URL(String(u), location.href).hostname); } catch { return false; } };
+const drawn = (el: HTMLElement | null) => { const b = el?.querySelector<HTMLButtonElement>(".bokunButton"); return !!b && !b.disabled; };
 
 // In the installed phone app (Capacitor) the whole Bokun page opens in the in-app browser (Android Custom
 // Tabs, iPhone SFSafariViewController) over the app, with a Done button back. A web page has no such thing.
@@ -51,22 +50,8 @@ export function HikingSheet({ open, onClose }: { open: boolean; onClose: () => v
     const t = window.setTimeout(() => { if (!drawn(box.current)) setState("failed"); }, 8000);
     // The form draws its own frame; the moment it appears the loading note can go.
     const mo = new MutationObserver(() => { if (drawn(box.current)) setState("ready"); });
-    if (box.current) mo.observe(box.current, { childList: true, subtree: true });
-    // Bokun opens the checkout in a new browser tab. Squeezed into a frame inside the phone the checkout
-    // loses its form (it was tried twice), so while this sheet is open the checkout takes the whole
-    // window instead and the browser's back button comes back to the app.
-    const toCheckout = (u: string) => { try { (window.top ?? window).location.assign(u); } catch { window.location.assign(u); } };
-    const realOpen = window.open;
-    window.open = ((url?: string | URL, ...rest: unknown[]) => {
-      if (url && isBokun(url)) { toCheckout(String(url)); return null; }
-      return (realOpen as (...a: unknown[]) => Window | null).call(window, url, ...rest);
-    }) as typeof window.open;
-    const onClick = (e: MouseEvent) => {
-      const a = (e.target as HTMLElement | null)?.closest?.("a[target=_blank]") as HTMLAnchorElement | null;
-      if (a && isBokun(a.href)) { e.preventDefault(); toCheckout(a.href); }
-    };
-    document.addEventListener("click", onClick, true);
-    return () => { window.clearTimeout(t); mo.disconnect(); window.open = realOpen; document.removeEventListener("click", onClick, true); };
+    if (box.current) mo.observe(box.current, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled"] });
+    return () => { window.clearTimeout(t); mo.disconnect(); };
   }, [open, onClose]);
 
   // draw whichever Bokun widget is on screen (the calendar, or the checkout after it)
@@ -97,7 +82,12 @@ export function HikingSheet({ open, onClose }: { open: boolean; onClose: () => v
               <p className="mb-2 px-1 text-[12.5px] leading-snug text-mute">Pick a date and group size. This is Bokun's live booking form, so a booking made here is a real booking.</p>
               <div className="relative overflow-hidden rounded-2xl border border-line bg-paper p-1 shadow-card">
                 <div ref={box} className="min-h-[360px]">
-                  <div className="bokunWidget" data-src={`https://widgets.bokun.io/online-sales/${CHANNEL}/experience/${EXPERIENCE}`} />
+                  <div className="flex min-h-[200px] flex-col items-center justify-center gap-4 p-6 text-center">
+                    <p className="font-display text-[18px] font-bold leading-tight">A- Private Gros Piton Hike</p>
+                    <p className="text-[13px] text-mute">4 hours, private, hotel pickup. Pick your date and group size in Bokun's booking window.</p>
+                    <button type="button" disabled data-testid="widget-book-button" data-src={`${PAGE}?partialView=1`} className="bokunButton" style={{ display: "inline-block", padding: "12px 28px", background: "#408C3D", borderRadius: 6, fontWeight: 600, fontSize: 16, color: "#fff", border: "none", cursor: "pointer" }}>Book now</button>
+                    <a href={PAGE} target="_blank" rel="noopener noreferrer" data-testid="bokun-newtab" className="text-[12.5px] font-semibold text-forest underline">Button not working? Open the full booking page</a>
+                  </div>
                 </div>
                 {state === "loading" && <div aria-hidden className="pointer-events-none absolute inset-1 flex flex-col gap-3 bg-paper p-4"><span className="skeleton h-5 w-1/2" /><span className="skeleton h-40 w-full" /><span className="skeleton h-5 w-2/3" /><span className="skeleton h-12 w-full" /></div>}
               </div>

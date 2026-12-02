@@ -687,3 +687,6 @@ The bare frame of Bokun's page (v58) stopped at a "Go to cart" button that did n
 
 ## v60 - Capacitor phone app project
 Added Capacitor 7 (core, browser, android, ios), `capacitor.config.ts`, the generated `android/` and `ios/` projects, `build:app` and `app:sync` scripts, and a README section with the build steps. The Hiking Tour now uses `@capacitor/browser` when it runs inside the phone app. Capacitor 7 was chosen because Capacitor 9 needs Node 24. The Android and iPhone projects were generated and synced here but not built or run (no Android SDK or Xcode in the sandbox).
+
+## v61 - Hiking Tour uses Bokun's "Book now" button
+The sheet now shows Bokun's own "Book now" button (the script from the live site, `?partialView=1`) instead of the inline calendar widget, and the code that redirected Bokun's window.open calls is gone, so Bokun behaves as it does on its own embed. A link under the button opens the full booking page in a new tab. Not tested against real Bokun (unreachable from the sandbox and Chrome was not connected): whether the button opens a window over the app or a new browser window is unknown until it is tried on a phone. The Capacitor in-app browser path is unchanged.
