@@ -667,3 +667,8 @@ Measured first at 375px across 21 pages (text outside decorative mockups; links 
 - New `src/components/bokun.tsx`: bottom sheet that loads Bokun's own booking widget (channel and experience id from the live site's script). Shows a plain message if the script is blocked.
 - `src/pages/app/home.tsx`: wide "Hiking Tour" card under the Explore grid opens the sheet. No other screen, price or data changed.
 - Checked locally with a stand-in loader only (Bokun's server is not reachable from the sandbox), so the real form is untested.
+
+## v55: Hiking Tour sheet redesign + checkout stays in the app
+- `bokun.tsx`: full-height panel with a back bar, a forest photo header with three chips, and the Bokun form in a white card with a loading skeleton.
+- While the panel is open, a Bokun address that would open in a new browser tab opens in an in-app frame instead (with an "Open in browser" fallback). Only tested with stand-in pages; whether Bokun's real checkout allows framing and uses window.open or a link is untested.
+- The colours inside the Bokun form are drawn by Bokun and are set in the Bokun account's Theme settings.

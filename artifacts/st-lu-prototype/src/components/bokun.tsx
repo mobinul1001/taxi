@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Sheet } from "@/components/bits";
+import { ChevronLeft, ExternalLink, Mountain, ShieldCheck, Trees, Users } from "lucide-react";
+import { Media } from "@/components/art";
 
 // The hiking tour is sold through Bokun, so the booking form is Bokun's own widget. Everything here
 // comes from the live site's script: the channel id, the experience id and the loader address.
+// The colours and fonts inside the form are drawn by Bokun and are set in the Bokun account (Theme).
 const CHANNEL = "ed004582-f6e4-4e97-937f-928052e2c972";
 const EXPERIENCE = "696275";
 const LOADER = `https://widgets.bokun.io/assets/javascripts/apps/build/BokunWidgetsLoader.js?bookingChannelUUID=${CHANNEL}`;
@@ -24,26 +26,73 @@ function loadBokun(): Promise<void> {
   });
 }
 
+const drawn = (el: HTMLElement | null) => !!el?.querySelector(".bokunWidget")?.firstElementChild;
+const isBokun = (u: unknown) => { try { return /(^|\.)bokun\.io$/.test(new URL(String(u), location.href).hostname); } catch { return false; } };
+
 export function HikingSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null);
-  const [state, setState] = useState<"loading" | "failed">("loading");
+  const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
+  const [checkout, setCheckout] = useState<string | null>(null);
+
   useEffect(() => {
     if (!open) return;
-    setState("loading");
+    setState("loading"); setCheckout(null);
     loadBokun().catch(() => setState("failed"));
-    // the script can load fine and the form still never draw (an ad blocker, a blocked frame)
-    const t = window.setTimeout(() => { if (!box.current?.querySelector("iframe")) setState("failed"); }, 8000);
-    return () => window.clearTimeout(t);
+    const t = window.setTimeout(() => { if (!drawn(box.current)) setState("failed"); }, 8000);
+    // The form draws its own frame; the moment it appears the loading note can go.
+    const mo = new MutationObserver(() => { if (drawn(box.current)) setState("ready"); });
+    if (box.current) mo.observe(box.current, { childList: true, subtree: true });
+    // Bokun opens the checkout in a new browser tab. Inside the app that feels like being thrown out,
+    // so while this sheet is open a Bokun checkout address opens in a frame in the app instead.
+    const realOpen = window.open;
+    window.open = ((url?: string | URL, ...rest: unknown[]) => {
+      if (url && isBokun(url)) { setCheckout(String(url)); return null; }
+      return (realOpen as (...a: unknown[]) => Window | null).call(window, url, ...rest);
+    }) as typeof window.open;
+    const onClick = (e: MouseEvent) => {
+      const a = (e.target as HTMLElement | null)?.closest?.("a[target=_blank]") as HTMLAnchorElement | null;
+      if (a && isBokun(a.href)) { e.preventDefault(); setCheckout(a.href); }
+    };
+    document.addEventListener("click", onClick, true);
+    return () => { window.clearTimeout(t); mo.disconnect(); window.open = realOpen; document.removeEventListener("click", onClick, true); };
   }, [open]);
+
+  if (!open) return null;
+  const chips: [typeof Users, string][] = [[Users, "Private guided"], [Mountain, "Gros Piton"], [Trees, "Rainforest trails"]];
   return (
-    <Sheet open={open} onClose={onClose} title="Hiking tour">
-      <p className="-mt-2 mb-3 text-[13.5px] leading-snug text-mute">Private guided hike with pickup. This form is Bokun's live booking form, so a booking made here is a real booking.</p>
-      <div ref={box} className="min-h-[320px]">
-        <div className="bokunWidget" data-src={`https://widgets.bokun.io/online-sales/${CHANNEL}/experience/${EXPERIENCE}`} />
+    <div className="anim-fade absolute inset-0 z-50 flex flex-col bg-ground">
+      <div role="dialog" aria-modal="true" aria-label="Hiking tour" className="anim-sheet flex min-h-0 flex-1 flex-col">
+        <div className="flex shrink-0 items-center gap-2 border-b border-line bg-paper px-3 py-2">
+          <button type="button" onClick={checkout ? () => setCheckout(null) : onClose} aria-label={checkout ? "Back to the tour" : "Close"} className="tap inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-ok"><ChevronLeft size={22} /></button>
+          <div className="min-w-0 flex-1"><p className="truncate font-display text-[17px] font-bold leading-tight">{checkout ? "Checkout" : "Hiking Tour"}</p><p className="flex items-center gap-1 text-[12px] text-mute"><ShieldCheck size={12} className="shrink-0" />Secure booking by Bokun</p></div>
+          {checkout && <a href={checkout} target="_blank" rel="noreferrer" data-bokun-external className="tap inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold text-green"><ExternalLink size={14} />Open in browser</a>}
+        </div>
+        {checkout ? (
+          <iframe title="Checkout" src={checkout} allow="payment *" className="min-h-0 w-full flex-1 border-0 bg-paper" />
+        ) : (
+          <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto">
+            <div className="relative h-[132px] shrink-0 overflow-hidden">
+              <div className="absolute inset-0"><Media kind="forest" /></div>
+              <div className="absolute inset-0 bg-gradient-to-t from-green-night/85 via-green-night/25 to-transparent" />
+              <div className="absolute inset-x-4 bottom-3 text-white">
+                <p className="font-display text-[20px] font-bold leading-tight">St Lucia Hiking Tours</p>
+                <ul className="mt-1.5 flex flex-wrap gap-1.5">{chips.map(([I, t]) => <li key={t} className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-1 text-[11.5px] font-semibold backdrop-blur-sm"><I size={12} />{t}</li>)}</ul>
+              </div>
+            </div>
+            <div className="px-3 pb-6 pt-3">
+              <p className="mb-2 px-1 text-[12.5px] leading-snug text-mute">Pick a date and group size. This is Bokun's live booking form, so a booking made here is a real booking.</p>
+              <div className="relative overflow-hidden rounded-2xl border border-line bg-paper p-1 shadow-card">
+                <div ref={box} className="min-h-[360px]">
+                  <div className="bokunWidget" data-src={`https://widgets.bokun.io/online-sales/${CHANNEL}/experience/${EXPERIENCE}`} />
+                </div>
+                {state === "loading" && <div aria-hidden className="pointer-events-none absolute inset-1 flex flex-col gap-3 bg-paper p-4"><span className="skeleton h-5 w-1/2" /><span className="skeleton h-40 w-full" /><span className="skeleton h-5 w-2/3" /><span className="skeleton h-12 w-full" /></div>}
+              </div>
+              {state === "loading" && <p className="mt-3 text-center text-[12.5px] text-mute">Loading the booking form...</p>}
+              {state === "failed" && <p role="status" className="mt-3 rounded-lg bg-warn px-3 py-2.5 text-[13.5px] font-medium text-warn-ink">The booking form did not load. It may be blocked by the browser or an ad blocker.</p>}
+            </div>
+          </div>
+        )}
       </div>
-      {state === "failed" && <p role="status" className="mt-3 rounded-lg bg-warn px-3 py-2.5 text-[13.5px] font-medium text-warn-ink">The booking form did not load. It may be blocked by the browser or an ad blocker.</p>}
-      {state === "loading" && <p className="mt-3 text-center text-[13px] text-mute">Loading the booking form...</p>}
-      <button type="button" onClick={onClose} className="tap mt-4 min-h-12 w-full rounded-lg border border-line-strong bg-paper font-semibold">Close</button>
-    </Sheet>
+    </div>
   );
 }
