@@ -684,3 +684,6 @@ The tour no longer draws Bokun's widget piece by piece (the loader, the window.o
 
 ## v59 - back to Bokun's widget on the web, whole page in the phone app
 The bare frame of Bokun's page (v58) stopped at a "Go to cart" button that did nothing: in a frame Bokun relies on its loader script in the parent page to carry on. So on the web the sheet is Bokun's widget again (calendar in the app, the checkout takes the whole window with the full form). In the installed Capacitor app the whole Bokun page opens in the in-app browser. The sheet is now `fixed` so it covers the screen even when the home page is scrolled (in v58 it opened off-screen and the footer sat over the home page). Tested with stand-in pages only.
+
+## v60 - Capacitor phone app project
+Added Capacitor 7 (core, browser, android, ios), `capacitor.config.ts`, the generated `android/` and `ios/` projects, `build:app` and `app:sync` scripts, and a README section with the build steps. The Hiking Tour now uses `@capacitor/browser` when it runs inside the phone app. Capacitor 7 was chosen because Capacitor 9 needs Node 24. The Android and iPhone projects were generated and synced here but not built or run (no Android SDK or Xcode in the sandbox).

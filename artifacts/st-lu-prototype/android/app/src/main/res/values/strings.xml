@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">St Lu Taxi &amp; Tours</string>
+    <string name="title_activity_main">St Lu Taxi &amp; Tours</string>
+    <string name="package_name">org.taxiappdevelopment.stlu</string>
+    <string name="custom_url_scheme">org.taxiappdevelopment.stlu</string>
+</resources>

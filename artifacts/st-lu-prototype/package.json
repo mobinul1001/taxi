@@ -8,9 +8,16 @@
     "build": "vite build --config vite.config.ts",
     "build:agency": "VITE_SITE=agency vite build --config vite.config.ts --outDir dist/agency && VITE_HASH_ROUTER=1 BASE_PATH=./ vite build --config vite.config.ts --outDir dist/agency/st-lucia-taxi-app --emptyOutDir && python3 qa/prerender_agency.py dist/agency",
     "serve": "vite preview --config vite.config.ts --host 0.0.0.0",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build:app": "VITE_HASH_ROUTER=1 BASE_PATH=./ vite build --config vite.config.ts --outDir capacitor-www --emptyOutDir",
+    "app:sync": "pnpm run build:app && cap sync"
   },
   "devDependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/browser": "^7.0.5",
+    "@capacitor/cli": "^7.6.11",
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/ios": "^7.6.11",
     "@fontsource-variable/inter": "^5.3.0",
     "@hookform/resolvers": "^3.10.0",
     "@radix-ui/react-accordion": "^1.2.4",

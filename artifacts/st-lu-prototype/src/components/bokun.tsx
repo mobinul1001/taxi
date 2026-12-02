@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { Capacitor } from "@capacitor/core";
+import { Browser } from "@capacitor/browser";
 import { ChevronLeft, Mountain, ShieldCheck, Trees, Users } from "lucide-react";
 import { Media } from "@/components/art";
 
@@ -29,14 +31,9 @@ function loadBokun(): Promise<void> {
 const drawn = (el: HTMLElement | null) => !!el?.querySelector(".bokunWidget")?.firstElementChild;
 const isBokun = (u: unknown) => { try { return /(^|\.)bokun\.io$/.test(new URL(String(u), location.href).hostname); } catch { return false; } };
 
-type CapBrowser = { open: (o: { url: string }) => Promise<void> };
-type CapWindow = Window & { Capacitor?: { isNativePlatform?: () => boolean; Plugins?: { Browser?: CapBrowser } } };
 // In the installed phone app (Capacitor) the whole Bokun page opens in the in-app browser (Android Custom
 // Tabs, iPhone SFSafariViewController) over the app, with a Done button back. A web page has no such thing.
-function nativeBrowser(): CapBrowser | null {
-  const c = (window as CapWindow).Capacitor;
-  return c?.isNativePlatform?.() && c.Plugins?.Browser ? c.Plugins.Browser : null;
-}
+const isNative = () => { try { return Capacitor.isNativePlatform(); } catch { return false; } };
 const PAGE = `https://widgets.bokun.io/online-sales/${CHANNEL}/experience/${EXPERIENCE}`;
 
 export function HikingSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -46,9 +43,9 @@ export function HikingSheet({ open, onClose }: { open: boolean; onClose: () => v
   const [native, setNative] = useState(false);
   useEffect(() => {
     if (!open) return undefined;
-    const nb = nativeBrowser();
-    setNative(!!nb);
-    if (nb) { nb.open({ url: PAGE }).catch(() => undefined).finally(onClose); return undefined; }
+    const nat = isNative();
+    setNative(nat);
+    if (nat) { Browser.open({ url: PAGE }).catch(() => undefined).finally(onClose); return undefined; }
     setState("loading");
     loadBokun().catch(() => setState("failed"));
     const t = window.setTimeout(() => { if (!drawn(box.current)) setState("failed"); }, 8000);

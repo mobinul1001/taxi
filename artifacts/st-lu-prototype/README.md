@@ -116,3 +116,17 @@ Hosting notes (the host decides these, not the code):
 - Static hosts redirect `/faq` to `/faq/` by themselves. All internal links already use the trailing slash.
 
 Search Console: add `https://taxiappdevelopment.org/` as a property, then submit `https://taxiappdevelopment.org/sitemap.xml` under Sitemaps. This has not been done.
+
+## Phone app (Android and iPhone) with Capacitor
+The same code runs as a phone app. In the app the Hiking Tour opens Bokun's whole booking page in the in-app browser (Android Custom Tabs, iPhone SFSafariViewController), so the booking never leaves the app.
+Needs Node 20+, and Android Studio (Android) or a Mac with Xcode (iPhone).
+
+    pnpm install
+    pnpm --filter @workspace/st-lu-prototype run build:app   # builds the app files into capacitor-www
+    cd artifacts/st-lu-prototype
+    npx cap sync android          # copies the build into the Android project
+    npx cap open android          # opens Android Studio, then press Run
+    # iPhone, on a Mac only:
+    npx cap sync ios && npx cap open ios
+
+After any code change run the build and sync again. The app id is in capacitor.config.ts. Not yet tested on a real phone.
