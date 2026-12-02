@@ -1,100 +1,53 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { Browser } from "@capacitor/browser";
-import { ChevronLeft, Mountain, ShieldCheck, Trees, Users } from "lucide-react";
-import { Media } from "@/components/art";
+import { ChevronLeft, ExternalLink, ShieldCheck } from "lucide-react";
 
-// The hiking tour is sold through Bokun, so the booking form is Bokun's own widget. Everything here
-// comes from the live site's script: the channel id, the experience id and the loader address.
-// The colours and fonts inside the form are drawn by Bokun and are set in the Bokun account (Theme).
-const CHANNEL = "ed004582-f6e4-4e97-937f-928052e2c972";
-const EXPERIENCE = "696275";
-const LOADER = `https://widgets.bokun.io/assets/javascripts/apps/build/BokunWidgetsLoader.js?bookingChannelUUID=${CHANNEL}`;
+// The hiking tour is sold on the client's own site, which already has Bokun's booking button on it. The
+// app shows that page as it is, so the button, the booking window and the checkout all behave exactly
+// as they do on the live site (Bokun's script runs inside that page, where it expects to run).
+export const HIKING_PAGE = "https://stluciantaxiandtours.com/hiking/";
 
-type BokunWindow = Window & { BokunWidgets?: { load: () => void } };
-
-function loadBokun(): Promise<void> {
-  const w = window as BokunWindow;
-  if (w.BokunWidgets) { w.BokunWidgets.load(); return Promise.resolve(); }
-  return new Promise((resolve, reject) => {
-    let el = document.querySelector<HTMLScriptElement>("script[data-bokun-loader]");
-    if (!el) {
-      el = document.createElement("script");
-      el.src = LOADER; el.async = true; el.dataset.bokunLoader = "1";
-      document.head.appendChild(el);
-    }
-    el.addEventListener("load", () => { (window as BokunWindow).BokunWidgets?.load(); resolve(); });
-    el.addEventListener("error", () => reject(new Error("blocked")));
-  });
-}
-
-const drawn = (el: HTMLElement | null) => { const b = el?.querySelector<HTMLButtonElement>(".bokunButton"); return !!b && !b.disabled; };
-
-// In the installed phone app (Capacitor) the whole Bokun page opens in the in-app browser (Android Custom
-// Tabs, iPhone SFSafariViewController) over the app, with a Done button back. A web page has no such thing.
+// In the installed phone app (Capacitor) the page opens in the in-app browser (Android Custom Tabs,
+// iPhone SFSafariViewController) over the app, with a Done button back. On the web it is framed instead.
 const isNative = () => { try { return Capacitor.isNativePlatform(); } catch { return false; } };
-const PAGE = `https://widgets.bokun.io/online-sales/${CHANNEL}/experience/${EXPERIENCE}`;
 
 export function HikingSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
-
+  const [loaded, setLoaded] = useState(false);
   const [native, setNative] = useState(false);
+
   useEffect(() => {
-    if (!open) return undefined;
+    if (!open) return;
+    setLoaded(false);
     const nat = isNative();
     setNative(nat);
-    if (nat) { Browser.open({ url: PAGE }).catch(() => undefined).finally(onClose); return undefined; }
-    setState("loading");
-    loadBokun().catch(() => setState("failed"));
-    const t = window.setTimeout(() => { if (!drawn(box.current)) setState("failed"); }, 8000);
-    // The form draws its own frame; the moment it appears the loading note can go.
-    const mo = new MutationObserver(() => { if (drawn(box.current)) setState("ready"); });
-    if (box.current) mo.observe(box.current, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled"] });
-    return () => { window.clearTimeout(t); mo.disconnect(); };
+    if (nat) Browser.open({ url: HIKING_PAGE }).catch(() => undefined).finally(onClose);
   }, [open, onClose]);
 
-  // draw whichever Bokun widget is on screen (the calendar, or the checkout after it)
-  useEffect(() => {
-    if (!open) return undefined;
-    const t = window.setTimeout(() => { loadBokun().catch(() => undefined); }, 50);
-    return () => window.clearTimeout(t);
-  }, [open]);
   if (!open || native) return null;
-  const chips: [typeof Users, string][] = [[Users, "Private guided"], [Mountain, "Gros Piton"], [Trees, "Rainforest trails"]];
   return (
     <div className="anim-fade fixed inset-0 z-[60] flex flex-col bg-ground">
-      <div role="dialog" aria-modal="true" aria-label="Hiking tour" className="anim-sheet flex min-h-0 flex-1 flex-col">
+      <div role="dialog" aria-modal="true" aria-label="Hiking tours" className="anim-sheet flex min-h-0 flex-1 flex-col">
         <div className="flex shrink-0 items-center gap-2 border-b border-line bg-paper px-3 py-2">
           <button type="button" onClick={onClose} aria-label="Close" className="tap inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-ok"><ChevronLeft size={22} /></button>
-          <div className="min-w-0 flex-1"><p className="truncate font-display text-[17px] font-bold leading-tight">Hiking Tour</p><p className="flex items-center gap-1 text-[12px] text-mute"><ShieldCheck size={12} className="shrink-0" />Secure booking by Bokun</p></div>
+          <div className="min-w-0 flex-1"><p className="truncate font-display text-[17px] font-bold leading-tight">Hiking Tours</p><p className="flex items-center gap-1 text-[12px] text-mute"><ShieldCheck size={12} className="shrink-0" />Secure booking by Bokun</p></div>
         </div>
-          <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto">
-            <div className="relative h-[132px] shrink-0 overflow-hidden">
-              <div className="absolute inset-0"><Media kind="forest" /></div>
-              <div className="absolute inset-0 bg-gradient-to-t from-green-night/85 via-green-night/25 to-transparent" />
-              <div className="absolute inset-x-4 bottom-3 text-white">
-                <p className="font-display text-[20px] font-bold leading-tight">St Lucia Hiking Tours</p>
-                <ul className="mt-1.5 flex flex-wrap gap-1.5">{chips.map(([I, t]) => <li key={t} className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-1 text-[11.5px] font-semibold backdrop-blur-sm"><I size={12} />{t}</li>)}</ul>
-              </div>
-            </div>
-            <div className="px-3 pb-6 pt-3">
-              <p className="mb-2 px-1 text-[12.5px] leading-snug text-mute">Pick a date and group size. This is Bokun's live booking form, so a booking made here is a real booking.</p>
-              <div className="relative overflow-hidden rounded-2xl border border-line bg-paper p-1 shadow-card">
-                <div ref={box} className="min-h-[360px]">
-                  <div className="flex min-h-[200px] flex-col items-center justify-center gap-4 p-6 text-center">
-                    <p className="font-display text-[18px] font-bold leading-tight">A- Private Gros Piton Hike</p>
-                    <p className="text-[13px] text-mute">4 hours, private, hotel pickup. Pick your date and group size in Bokun's booking window.</p>
-                    <button type="button" disabled data-testid="widget-book-button" data-src={`${PAGE}?partialView=1`} className="bokunButton" style={{ display: "inline-block", padding: "12px 28px", background: "#408C3D", borderRadius: 6, fontWeight: 600, fontSize: 16, color: "#fff", border: "none", cursor: "pointer" }}>Book now</button>
-                    <a href={PAGE} target="_blank" rel="noopener noreferrer" data-testid="bokun-newtab" className="text-[12.5px] font-semibold text-forest underline">Button not working? Open the full booking page</a>
-                  </div>
-                </div>
-                {state === "loading" && <div aria-hidden className="pointer-events-none absolute inset-1 flex flex-col gap-3 bg-paper p-4"><span className="skeleton h-5 w-1/2" /><span className="skeleton h-40 w-full" /><span className="skeleton h-5 w-2/3" /><span className="skeleton h-12 w-full" /></div>}
-              </div>
-              {state === "loading" && <p className="mt-3 text-center text-[12.5px] text-mute">Loading the booking form...</p>}
-              {state === "failed" && <p role="status" className="mt-3 rounded-lg bg-warn px-3 py-2.5 text-[13.5px] font-medium text-warn-ink">The booking form did not load. It may be blocked by the browser or an ad blocker.</p>}
-            </div>
-          </div>
+        <div className="relative min-h-0 flex-1 bg-paper">
+          <iframe
+            data-testid="bokun-frame"
+            title="St Lucia hiking tours"
+            src={HIKING_PAGE}
+            onLoad={() => setLoaded(true)}
+            allow="payment *; fullscreen"
+            referrerPolicy="strict-origin-when-cross-origin"
+            className="absolute inset-0 h-full w-full border-0"
+          />
+          {!loaded && <div aria-hidden className="pointer-events-none absolute inset-0 flex flex-col gap-3 bg-paper p-4"><span className="skeleton h-40 w-full" /><span className="skeleton h-5 w-2/3" /><span className="skeleton h-12 w-full" /><span className="skeleton h-5 w-1/2" /></div>}
+        </div>
+        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-line bg-paper px-4 py-2 text-[12.5px] text-mute">
+          <span>A booking made here is a real booking.</span>
+          <a data-testid="bokun-newtab" href={HIKING_PAGE} target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center gap-1 font-semibold text-forest underline">Page blank? Open <ExternalLink size={12} /></a>
+        </div>
       </div>
     </div>
   );

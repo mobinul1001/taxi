@@ -690,3 +690,6 @@ Added Capacitor 7 (core, browser, android, ios), `capacitor.config.ts`, the gene
 
 ## v61 - Hiking Tour uses Bokun's "Book now" button
 The sheet now shows Bokun's own "Book now" button (the script from the live site, `?partialView=1`) instead of the inline calendar widget, and the code that redirected Bokun's window.open calls is gone, so Bokun behaves as it does on its own embed. A link under the button opens the full booking page in a new tab. Not tested against real Bokun (unreachable from the sandbox and Chrome was not connected): whether the button opens a window over the app or a new browser window is unknown until it is tried on a phone. The Capacitor in-app browser path is unchanged.
+
+## v62 - Hiking Tour shows the client's own hiking page
+The sheet frames https://stluciantaxiandtours.com/hiking/ (the live page, where Bokun's script already runs) instead of Bokun's button or widget, so booking behaves as on the live site. In the Capacitor phone app the same address opens in the in-app browser. Link in the footer: "Page blank? Open". Unknown until tried: whether the live site allows being framed (its X-Frame-Options / CSP could not be read from the sandbox) and whether its Book button opens a window over the page or a new browser window. Tested with a stand-in page only.
