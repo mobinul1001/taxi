@@ -675,3 +675,6 @@ Measured first at 375px across 21 pages (text outside decorative mockups; links 
 
 ## v56: Bokun checkout drawn as a Bokun widget
 - The checkout address Bokun would open in a new tab is now drawn through Bokun's own loader (a `.bokunWidget` div) inside the panel, instead of a bare frame. Back and Close still work. Tested with stand-in pages only; the real checkout is untested here.
+
+## v57 - Bokun checkout takes the whole window
+The checkout was drawn inside the phone frame twice (bare iframe, then a `.bokunWidget`) and both times the contact form was missing: a nested cross-site frame does not get Bokun's cart session, so only the shell and order summary showed. Now a Bokun checkout address (from `window.open` or a `target=_blank` link) navigates the top window to Bokun's own page, which shows the full form, and the browser back button returns to the app. Removed the in-app checkout view and the "Open in browser" link. Tested with stand-in pages only; real Bokun not reachable from the sandbox.

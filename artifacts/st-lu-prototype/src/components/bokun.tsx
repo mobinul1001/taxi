@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ExternalLink, Mountain, ShieldCheck, Trees, Users } from "lucide-react";
+import { ChevronLeft, Mountain, ShieldCheck, Trees, Users } from "lucide-react";
 import { Media } from "@/components/art";
 
 // The hiking tour is sold through Bokun, so the booking form is Bokun's own widget. Everything here
@@ -32,26 +32,27 @@ const isBokun = (u: unknown) => { try { return /(^|\.)bokun\.io$/.test(new URL(S
 export function HikingSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
-  const [checkout, setCheckout] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
-    setState("loading"); setCheckout(null);
+    setState("loading");
     loadBokun().catch(() => setState("failed"));
     const t = window.setTimeout(() => { if (!drawn(box.current)) setState("failed"); }, 8000);
     // The form draws its own frame; the moment it appears the loading note can go.
     const mo = new MutationObserver(() => { if (drawn(box.current)) setState("ready"); });
     if (box.current) mo.observe(box.current, { childList: true, subtree: true });
-    // Bokun opens the checkout in a new browser tab. Inside the app that feels like being thrown out,
-    // so while this sheet is open a Bokun checkout address opens in a frame in the app instead.
+    // Bokun opens the checkout in a new browser tab. Squeezed into a frame inside the phone the checkout
+    // loses its form (it was tried twice), so while this sheet is open the checkout takes the whole
+    // window instead and the browser's back button comes back to the app.
+    const toCheckout = (u: string) => { try { (window.top ?? window).location.assign(u); } catch { window.location.assign(u); } };
     const realOpen = window.open;
     window.open = ((url?: string | URL, ...rest: unknown[]) => {
-      if (url && isBokun(url)) { setCheckout(String(url)); return null; }
+      if (url && isBokun(url)) { toCheckout(String(url)); return null; }
       return (realOpen as (...a: unknown[]) => Window | null).call(window, url, ...rest);
     }) as typeof window.open;
     const onClick = (e: MouseEvent) => {
       const a = (e.target as HTMLElement | null)?.closest?.("a[target=_blank]") as HTMLAnchorElement | null;
-      if (a && isBokun(a.href)) { e.preventDefault(); setCheckout(a.href); }
+      if (a && isBokun(a.href)) { e.preventDefault(); toCheckout(a.href); }
     };
     document.addEventListener("click", onClick, true);
     return () => { window.clearTimeout(t); mo.disconnect(); window.open = realOpen; document.removeEventListener("click", onClick, true); };
@@ -62,22 +63,16 @@ export function HikingSheet({ open, onClose }: { open: boolean; onClose: () => v
     if (!open) return undefined;
     const t = window.setTimeout(() => { loadBokun().catch(() => undefined); }, 50);
     return () => window.clearTimeout(t);
-  }, [open, checkout]);
+  }, [open]);
   if (!open) return null;
   const chips: [typeof Users, string][] = [[Users, "Private guided"], [Mountain, "Gros Piton"], [Trees, "Rainforest trails"]];
   return (
     <div className="anim-fade absolute inset-0 z-50 flex flex-col bg-ground">
       <div role="dialog" aria-modal="true" aria-label="Hiking tour" className="anim-sheet flex min-h-0 flex-1 flex-col">
         <div className="flex shrink-0 items-center gap-2 border-b border-line bg-paper px-3 py-2">
-          <button type="button" onClick={checkout ? () => setCheckout(null) : onClose} aria-label={checkout ? "Back to the tour" : "Close"} className="tap inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-ok"><ChevronLeft size={22} /></button>
-          <div className="min-w-0 flex-1"><p className="truncate font-display text-[17px] font-bold leading-tight">{checkout ? "Checkout" : "Hiking Tour"}</p><p className="flex items-center gap-1 text-[12px] text-mute"><ShieldCheck size={12} className="shrink-0" />Secure booking by Bokun</p></div>
-          {checkout && <a href={checkout} target="_blank" rel="noreferrer" data-bokun-external className="tap inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold text-green"><ExternalLink size={14} />Open in browser</a>}
+          <button type="button" onClick={onClose} aria-label="Close" className="tap inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-ok"><ChevronLeft size={22} /></button>
+          <div className="min-w-0 flex-1"><p className="truncate font-display text-[17px] font-bold leading-tight">Hiking Tour</p><p className="flex items-center gap-1 text-[12px] text-mute"><ShieldCheck size={12} className="shrink-0" />Secure booking by Bokun</p></div>
         </div>
-        {checkout ? (
-          // Drawn through Bokun's own loader like the calendar, not as a bare frame: the loader is what
-          // tells the checkout which page it sits on and keeps its height in step with its steps.
-          <div className="min-h-0 flex-1 overflow-y-auto bg-paper"><div key={checkout} className="bokunWidget" data-src={checkout} /></div>
-        ) : (
           <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto">
             <div className="relative h-[132px] shrink-0 overflow-hidden">
               <div className="absolute inset-0"><Media kind="forest" /></div>
@@ -99,7 +94,6 @@ export function HikingSheet({ open, onClose }: { open: boolean; onClose: () => v
               {state === "failed" && <p role="status" className="mt-3 rounded-lg bg-warn px-3 py-2.5 text-[13.5px] font-medium text-warn-ink">The booking form did not load. It may be blocked by the browser or an ad blocker.</p>}
             </div>
           </div>
-        )}
       </div>
     </div>
   );
